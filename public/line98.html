@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Line 98 Game</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(9, 50px);
+            grid-template-rows: repeat(9, 50px);
+            gap: 2px;
+            margin: 20px auto;
+            width: fit-content;
+            background: #333;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .cell {
+            width: 50px;
+            height: 50px;
+            background: #fff;
+            border: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 24px;
+            transition: all 0.2s ease;
+        }
+        .cell:hover {
+            background: #f0f0f0;
+        }
+        .cell.selected {
+            background: #e3f2fd;
+            border: 2px solid #2196f3;
+        }
+        .ball {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        .ball-1 { background: #f44336; }
+        .ball-2 { background: #4caf50; }
+        .ball-3 { background: #2196f3; }
+        .ball-4 { background: #ff9800; }
+        .ball-5 { background: #9c27b0; }
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .score {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+        .next-balls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .next-ball {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .btn {
+            background: #2196f3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 0 10px;
+            transition: background 0.3s ease;
+        }
+        .btn:hover {
+            background: #1976d2;
+        }
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .auth-section {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .login-form {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 10px;
+        }
+        .login-form input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .game-over {
+            background: #ffebee;
+            border: 2px solid #f44336;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #2196f3;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">← Quay lại trang chủ</a>
+        
+        <h1>🔴 Line 98 Game</h1>
+        
+        <div class="auth-section" id="authSection">
+            <strong>Đăng nhập để lưu điểm số:</strong>
+            <div class="login-form">
+                <input type="text" id="username" placeholder="Username hoặc Email">
+                <input type="password" id="password" placeholder="Mật khẩu">
+                <button class="btn" onclick="login()">Đăng nhập</button>
+                <button class="btn" onclick="showRegister()">Đăng ký</button>
+            </div>
+        </div>
+
+        <div class="game-info">
+            <div class="score">Điểm: <span id="score">0</span></div>
+            <div>Nước đi: <span id="moves">0</span></div>
+            <div class="next-balls">
+                <span>Bi tiếp theo:</span>
+                <div id="nextBalls"></div>
+            </div>
+        </div>
+
+        <div class="game-board" id="gameBoard"></div>
+
+        <div class="controls">
+            <button class="btn" onclick="newGame()">Game mới</button>
+            <button class="btn" onclick="showRules()">Luật chơi</button>
+            <button class="btn" onclick="showHighScores()">Bảng xếp hạng</button>
+        </div>
+
+        <div id="gameOverMessage" class="game-over" style="display: none;">
+            <h3>🎮 Game Over!</h3>
+            <p>Điểm cuối cùng: <span id="finalScore"></span></p>
+            <button class="btn" onclick="newGame()">Chơi lại</button>
+        </div>
+    </div>
+
+    <script>
+        let gameState = null;
+        let selectedCell = null;
+        let authToken = localStorage.getItem('gameToken');
+
+        // Initialize game
+        window.onload = function() {
+            if (authToken) {
+                document.getElementById('authSection').style.display = 'none';
+            }
+            newGame();
+        };
+
+        // Authentication functions
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (!username || !password) {
+                alert('Vui lòng nhập đầy đủ thông tin');
+                return;
+            }
+
+            try {
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        usernameOrEmail: username,
+                        password: password
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    authToken = data.access_token;
+                    localStorage.setItem('gameToken', authToken);
+                    document.getElementById('authSection').style.display = 'none';
+                    alert(`Chào mừng ${data.user.username}! High score: ${data.user.line98HighScore}`);
+                } else {
+                    alert(data.message || 'Đăng nhập thất bại');
+                }
+            } catch (error) {
+                alert('Lỗi kết nối server');
+                console.error(error);
+            }
+        }
+
+        function showRegister() {
+            const email = prompt('Nhập email:');
+            const username = prompt('Nhập username:');
+            const password = prompt('Nhập mật khẩu:');
+            
+            if (email && username && password) {
+                register(username, email, password);
+            }
+        }
+
+        async function register(username, email, password) {
+            try {
+                const response = await fetch('/users/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        email: email,
+                        password: password
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert('Đăng ký thành công! Vui lòng đăng nhập.');
+                } else {
+                    alert(data.message || 'Đăng ký thất bại');
+                }
+            } catch (error) {
+                alert('Lỗi kết nối server');
+                console.error(error);
+            }
+        }
+
+        // Game functions
+        async function newGame() {
+            try {
+                const headers = {
+                    'Content-Type': 'application/json',
+                };
+                
+                if (authToken) {
+                    headers['Authorization'] = `Bearer ${authToken}`;
+                }
+
+                const response = await fetch('/games/line98/new', {
+                    method: 'POST',
+                    headers: headers
+                });
+
+                if (response.ok) {
+                    gameState = await response.json();
+                    renderGame();
+                } else {
+                    // Tạo game offline nếu không có token
+                    gameState = createOfflineGame();
+                    renderGame();
+                }
+            } catch (error) {
+                console.error('Error creating game:', error);
+                gameState = createOfflineGame();
+                renderGame();
+            }
+        }
+
+        function createOfflineGame() {
+            const board = Array(9).fill(null).map(() => Array(9).fill(null));
+            
+            // Add 5 random balls
+            for (let i = 0; i < 5; i++) {
+                let row, col;
+                do {
+                    row = Math.floor(Math.random() * 9);
+                    col = Math.floor(Math.random() * 9);
+                } while (board[row][col] !== null);
+                
+                board[row][col] = Math.floor(Math.random() * 5) + 1;
+            }
+            
+            return {
+                board: board,
+                score: 0,
+                nextBalls: [1, 2, 3].map(() => Math.floor(Math.random() * 5) + 1),
+                isGameOver: false,
+                moves: 0
+            };
+        }
+
+        function renderGame() {
+            if (!gameState) return;
+
+            // Update score and moves
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('moves').textContent = gameState.moves;
+
+            // Render next balls
+            const nextBallsContainer = document.getElementById('nextBalls');
+            nextBallsContainer.innerHTML = '';
+            gameState.nextBalls.forEach(ball => {
+                const ballDiv = document.createElement('div');
+                ballDiv.className = `next-ball ball-${ball}`;
+                ballDiv.textContent = ball;
+                nextBallsContainer.appendChild(ballDiv);
+            });
+
+            // Render board
+            const boardContainer = document.getElementById('gameBoard');
+            boardContainer.innerHTML = '';
+            
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.onclick = () => cellClick(row, col);
+                    
+                    const ball = gameState.board[row][col];
+                    if (ball) {
+                        const ballDiv = document.createElement('div');
+                        ballDiv.className = `ball ball-${ball}`;
+                        ballDiv.textContent = ball;
+                        cell.appendChild(ballDiv);
+                    }
+                    
+                    boardContainer.appendChild(cell);
+                }
+            }
+
+            // Check game over
+            if (gameState.isGameOver) {
+                document.getElementById('finalScore').textContent = gameState.score;
+                document.getElementById('gameOverMessage').style.display = 'block';
+            } else {
+                document.getElementById('gameOverMessage').style.display = 'none';
+            }
+        }
+
+        async function cellClick(row, col) {
+            if (!gameState || gameState.isGameOver) return;
+
+            const ball = gameState.board[row][col];
+            
+            if (ball && !selectedCell) {
+                // Select ball
+                selectedCell = { row, col };
+                updateCellSelection();
+            } else if (selectedCell && !ball) {
+                // Move ball
+                await makeMove(selectedCell.row, selectedCell.col, row, col);
+                selectedCell = null;
+                updateCellSelection();
+            } else if (selectedCell && selectedCell.row === row && selectedCell.col === col) {
+                // Deselect
+                selectedCell = null;
+                updateCellSelection();
+            }
+        }
+
+        function updateCellSelection() {
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach(cell => {
+                cell.classList.remove('selected');
+                if (selectedCell && 
+                    cell.dataset.row == selectedCell.row && 
+                    cell.dataset.col == selectedCell.col) {
+                    cell.classList.add('selected');
+                }
+            });
+        }
+
+        async function makeMove(fromRow, fromCol, toRow, toCol) {
+            try {
+                if (authToken) {
+                    const response = await fetch('/games/line98/move', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${authToken}`
+                        },
+                        body: JSON.stringify({
+                            fromRow: fromRow,
+                            fromCol: fromCol,
+                            toRow: toRow,
+                            toCol: toCol,
+                            gameState: gameState
+                        })
+                    });
+
+                    if (response.ok) {
+                        gameState = await response.json();
+                    } else {
+                        makeOfflineMove(fromRow, fromCol, toRow, toCol);
+                    }
+                } else {
+                    makeOfflineMove(fromRow, fromCol, toRow, toCol);
+                }
+                
+                renderGame();
+            } catch (error) {
+                console.error('Error making move:', error);
+                makeOfflineMove(fromRow, fromCol, toRow, toCol);
+                renderGame();
+            }
+        }
+
+        function makeOfflineMove(fromRow, fromCol, toRow, toCol) {
+            // Simple offline move (without path validation)
+            if (gameState.board[toRow][toCol] === null) {
+                gameState.board[toRow][toCol] = gameState.board[fromRow][fromCol];
+                gameState.board[fromRow][fromCol] = null;
+                gameState.moves++;
+                
+                // Add next balls (simplified)
+                let added = 0;
+                for (let i = 0; i < 3 && added < 3; i++) {
+                    for (let row = 0; row < 9 && added < 3; row++) {
+                        for (let col = 0; col < 9 && added < 3; col++) {
+                            if (gameState.board[row][col] === null && Math.random() < 0.1) {
+                                gameState.board[row][col] = gameState.nextBalls[added];
+                                added++;
+                            }
+                        }
+                    }
+                }
+                
+                // Generate new next balls
+                gameState.nextBalls = [1, 2, 3].map(() => Math.floor(Math.random() * 5) + 1);
+                
+                // Check if board is full
+                let isEmpty = false;
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (gameState.board[row][col] === null) {
+                            isEmpty = true;
+                            break;
+                        }
+                    }
+                    if (isEmpty) break;
+                }
+                
+                if (!isEmpty) {
+                    gameState.isGameOver = true;
+                }
+            }
+        }
+
+        function showRules() {
+            alert(`🎯 Luật chơi Line 98:
+
+1. Di chuyển bi từ ô này sang ô khác (phải có đường đi)
+2. Xếp 5+ bi cùng màu liên tiếp (ngang/dọc/chéo) để ghi điểm
+3. Điểm = số_bi² × 10
+4. Mỗi lượt sẽ xuất hiện 3 bi mới (nếu không xóa được line)
+5. Game kết thúc khi bàn cờ đầy
+
+💡 Mẹo: Ưu tiên tạo line dài để ghi điểm cao!`);
+        }
+
+        async function showHighScores() {
+            try {
+                const response = await fetch('/games/line98/high-scores');
+                if (response.ok) {
+                    const scores = await response.json();
+                    let message = '🏆 Bảng xếp hạng Line 98:\n\n';
+                    scores.forEach((user, index) => {
+                        message += `${index + 1}. ${user.username}: ${user.line98HighScore} điểm\n`;
+                    });
+                    alert(message);
+                } else {
+                    alert('Không thể tải bảng xếp hạng');
+                }
+            } catch (error) {
+                alert('Lỗi kết nối server');
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>
